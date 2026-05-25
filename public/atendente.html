@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendente</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #1f1f1f;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 400px;
+      background: #2b2b2b;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #ffd54f;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      font-size: 16px;
+    }
+
+    button {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #43a047;
+    }
+
+    .pedidos {
+      margin-top: 20px;
+    }
+
+    .pedido-item {
+      background: #3a3a3a;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sucesso {
+      margin-top: 15px;
+      color: #81c784;
+      text-align: center;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>🍔 Atendente</h1>
+
+    <div class="input-group">
+      <input
+        id="pedido"
+        placeholder="Digite o lanche"
+      />
+
+      <button onclick="enviar()">
+        Enviar
+      </button>
+    </div>
+
+    <div class="sucesso" id="sucesso">
+      Pedido enviado com sucesso!
+    </div>
+
+    <div class="pedidos" id="listaPedidos"></div>
+  </div>
+
+  <script>
+    const input = document.getElementById("pedido");
+
+    input.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        enviar();
+      }
+    });
+
+    async function enviar() {
+      const item = input.value.trim();
+
+      if (!item) {
+        alert("Digite um pedido!");
+        return;
+      }
+
+      const resposta = await fetch("http://localhost:3000/pedido", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ item })
+      });
+
+      const pedido = await resposta.json();
+
+      const div = document.createElement("div");
+      div.classList.add("pedido-item");
+      div.innerText = `Pedido #${pedido.id} - ${pedido.item}`;
+
+      document
+        .getElementById("listaPedidos")
+        .prepend(div);
+
+      const sucesso = document.getElementById("sucesso");
+      sucesso.style.display = "block";
+
+      setTimeout(() => {
+        sucesso.style.display = "none";
+      }, 2000);
+
+      input.value = "";
+      input.focus();
+    }
+  </script>
+
+</body>
+</html>
+
+
+

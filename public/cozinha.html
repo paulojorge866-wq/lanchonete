@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cozinha</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #121212;
+      color: white;
+      padding: 30px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #ff7043;
+    }
+
+    #lista {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: #1f1f1f;
+      border-left: 6px solid #ff7043;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.4);
+      animation: aparecer 0.3s ease;
+    }
+
+    .numero {
+      font-size: 14px;
+      color: #bbb;
+      margin-bottom: 8px;
+    }
+
+    .item {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .hora {
+      margin-top: 10px;
+      color: #999;
+      font-size: 14px;
+    }
+
+    @keyframes aparecer {
+      from {
+        transform: scale(0.9);
+        opacity: 0;
+      }
+
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>👨‍🍳 Cozinha</h1>
+
+  <div id="lista"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script>
+    const socket = io();
+
+    socket.on("connect", () => {
+      console.log("Cozinha conectada!");
+    });
+
+    socket.on("novoPedido", (pedido) => {
+      const card = document.createElement("div");
+
+      card.classList.add("card");
+
+      const hora = new Date().toLocaleTimeString();
+
+      card.innerHTML = `
+        <div class="numero">
+          Pedido #${pedido.id}
+        </div>
+
+        <div class="item">
+          ${pedido.item}
+        </div>
+
+        <div class="hora">
+          ${hora}
+        </div>
+      `;
+
+      document
+        .getElementById("lista")
+        .prepend(card);
+    });
+  </script>
+
+</body>
+</html>
