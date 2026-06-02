@@ -27,11 +27,54 @@ app.post('/pedido', (req, res) => {
     }
   );
 });
+app.put('/pedido/:id', (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
 
+  db.run(
+    "UPDATE pedidos SET status = ? WHERE id = ?",
+    [status, id],
+    function (err) {
+
+      if (err) {
+        return res.status(500).send(err);
+      }
+
+      io.emit("statusAtualizado", {
+        id,
+        status
+      });
+
+      res.send({
+        mensagem: "Status atualizado"
+      });
+    }
+  );
+});
 app.get('/produtos', (req, res) => {
   db.all("SELECT * FROM produtos", [], (err, rows) => {
     res.send(rows);
   });
+});
+
+app.get('/pedidos', (req, res) => {
+
+  db.all(
+    `SELECT * FROM pedidos
+     WHERE status = 'pendente'
+     ORDER BY id DESC`,
+    [],
+    (err, rows) => {
+
+      if (err) {
+        return res.status(500).send(err);
+      }
+
+      res.json(rows);
+
+    }
+  );
+
 });
 
 server.listen(3000, () => {

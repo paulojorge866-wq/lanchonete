@@ -26,10 +26,12 @@
     }
 
     #lista {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 20px;
-    }
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  justify-content: center;
+  padding: 20px;
+}
 
     .card {
       background: #1f1f1f;
@@ -38,6 +40,8 @@
       border-radius: 12px;
       box-shadow: 0 0 10px rgba(0,0,0,0.4);
       animation: aparecer 0.3s ease;
+      width: 300px;
+      max-width: 90%;
     }
 
     .numero {
@@ -57,17 +61,64 @@
       font-size: 14px;
     }
 
-    @keyframes aparecer {
-      from {
-        transform: scale(0.9);
-        opacity: 0;
-      }
+   @keyframes aparecer {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
 
-      to {
-        transform: scale(1);
-        opacity: 1;
-      }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+button {
+  margin-top: 15px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #4caf50;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #43a047;
+}
+
+.status {
+  margin-top: 10px;
+  font-weight: bold;
+}
+
+@media (max-width: 768px) {
+
+  h1 {
+    font-size: 2rem;
+    text-align: center;
+  }
+
+   #lista {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
+
+  .card {
+    max-width: 300px;
+    width: 100%;
+  }
+
+  button {
+    width: 100%;
+  }
+
+}
+    
   </style>
 </head>
 <body>
@@ -79,37 +130,118 @@
   <script src="/socket.io/socket.io.js"></script>
 
   <script>
-    const socket = io();
+  const socket = io();
 
-    socket.on("connect", () => {
-      console.log("Cozinha conectada!");
-    });
+socket.on("connect", () => {
+  console.log("Cozinha conectada!");
+});
 
-    socket.on("novoPedido", (pedido) => {
-      const card = document.createElement("div");
+function criarCard(pedido) {
 
-      card.classList.add("card");
+  const card = document.createElement("div");
 
-      const hora = new Date().toLocaleTimeString();
+  card.classList.add("card");
 
-      card.innerHTML = `
-        <div class="numero">
-          Pedido #${pedido.id}
-        </div>
+  const hora = new Date().toLocaleTimeString();
 
-        <div class="item">
-          ${pedido.item}
-        </div>
+  card.innerHTML = `
+    <div class="numero">
+      Pedido #${pedido.id}
+    </div>
 
-        <div class="hora">
-          ${hora}
-        </div>
-      `;
+    <div class="item">
+      ${pedido.item}
+    </div>
 
-      document
-        .getElementById("lista")
-        .prepend(card);
-    });
+    <div class="status ${pedido.status === "pronto" ? "pronto" : "pendente"}">
+      ${pedido.status === "pronto" ? "🟢 Pronto" : "🟡 Pendente"}
+    </div>
+
+    <button onclick="finalizarPedido(${pedido.id}, this)"
+      ${pedido.status === "pronto" ? "disabled" : ""}>
+      ${pedido.status === "pronto" ? "Finalizado" : "Pedido pronto"}
+    </button>
+
+    <div class="hora">
+      ${hora}
+    </div>
+  `;
+
+  if (pedido.status === "pronto") {
+    card.style.opacity = "0.6";
+  }
+
+  document
+    .getElementById("lista")
+    .prepend(card);
+
+}
+
+async function carregarPedidos() {
+
+  const resposta = await fetch(
+    "http://localhost:3000/pedidos"
+  );
+
+  const pedidos = await resposta.json();
+
+  pedidos.forEach((pedido) => {
+
+    criarCard(pedido);
+
+  });
+
+}
+
+carregarPedidos();
+
+socket.on("novoPedido", (pedido) => {
+  criarCard(pedido);
+});
+
+// ADICIONAR AQUI ↓
+socket.on("statusAtualizado", (data) => {
+  const cards = document.querySelectorAll(".card");
+  
+  cards.forEach(card => {
+    const numero = card.querySelector(".numero");
+    if (numero.textContent.includes(`#${data.id}`)) {
+      card.querySelector(".status").innerHTML = "🟢 Pronto";
+      card.style.opacity = "0.6";
+      card.querySelector("button").disabled = true;
+      card.querySelector("button").innerText = "Finalizado";
+    }
+  });
+});
+
+
+async function finalizarPedido(id, botao) {
+
+  await fetch(`http://localhost:3000/pedido/${id}`, {
+
+    method: "PUT",
+
+    headers: {
+      "Content-Type": "application/json"
+    },
+
+    body: JSON.stringify({
+      status: "pronto"
+    })
+
+  });
+
+  const card = botao.parentElement;
+
+  card.querySelector(".status").innerHTML =
+    "🟢 Pronto";
+
+  card.style.opacity = "0.6";
+
+  botao.disabled = true;
+
+  botao.innerText = "Finalizado";
+}
   </script>
 
 </body>
